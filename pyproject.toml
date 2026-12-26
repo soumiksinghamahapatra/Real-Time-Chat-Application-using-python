@@ -1,0 +1,11 @@
+[project]
+name = "real-time-chat-application-python"
+version = "1.0.0"
+description = "Real-time chat application in Python — original TCP socket CLI and live FastAPI WebSocket web app."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.137",
+    "uvicorn[standard]>=0.49",
+    "websockets>=13.0",
+]

@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PyChat — Real-Time Chat Application in Python</title>
+    <meta
+      name="description"
+      content="Real-time multi-user chat application built in Python — original TCP socket + threading CLI and live FastAPI WebSocket web workspace."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <a href="#chat" class="brand" id="brandLink" aria-label="PyChat Home">
+            <img src="/favicon.svg" alt="" width="28" height="28" class="brand-logo" />
+            <div class="brand-text">
+              <span class="brand-name">PyChat</span>
+              <span class="brand-sub">Python Socket &amp; WebSocket</span>
+            </div>
+          </a>
+        </div>
+
+        <nav class="nav-tabs" role="tablist" aria-label="Primary views">
+          <button
+            type="button"
+            class="nav-tab is-active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="view-chat"
+            data-view="chat"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Live Chat</span>
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="view-showcase"
+            data-view="showcase"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+            <span>CLI &amp; Architecture</span>
+          </button>
+        </nav>
+
+        <div class="topbar-right">
+          <div class="conn-pill" id="globalConnPill" title="WebSocket connection status">
+            <span class="status-dot" id="globalStatusDot"></span>
+            <span id="globalStatusLabel">Ready</span>
+          </div>
+          <a
+            href="https://github.com/soumiksinghamahapatra/Real-Time-Chat-Application-using-python"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="icon-btn"
+            title="View on GitHub"
+            aria-label="View source on GitHub"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"></path>
+            </svg>
+          </a>
+          <button
+            type="button"
+            class="icon-btn"
+            id="themeToggle"
+            title="Switch color theme"
+            aria-label="Switch color theme"
+          >
+            <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- LIVE CHAT VIEW -->
+      <main id="view-chat" class="view is-active" role="tabpanel">
+        <!-- Join Overlay -->
+        <section class="join-overlay" id="joinOverlay" aria-label="Join chat">
+          <div class="join-card">
+            <div class="join-badge">
+              <span class="pulse-dot"></span>
+              <span>FastAPI WebSocket · Live Server</span>
+            </div>
+            <h1>Choose your nickname</h1>
+            <p class="join-subtitle">
+              Inspired by the original Python <code>server.py</code> <code>NICK</code> handshake — now running live in your browser with rooms, presence, and a protocol inspector.
+            </p>
+
+            <form id="joinForm" class="join-form" autocomplete="off">
+              <label class="field">
+                <span class="field-label">Nickname</span>
+                <input
+                  type="text"
+                  id="nickInput"
+                  class="text-input"
+                  placeholder="e.g. pranav, bob, tom..."
+                  maxlength="24"
+                  required
+                  autofocus
+                />
+              </label>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <span class="field-label">Room</span>
+                  <span class="field-hint">or type any custom room</span>
+                </div>
+                <div class="room-chips" id="joinRoomChips">
+                  <button type="button" class="room-chip is-selected" data-room="general">#general</button>
+                  <button type="button" class="room-chip" data-room="python">#python</button>
+                  <button type="button" class="room-chip" data-room="networking">#networking</button>
+                  <button type="button" class="room-chip" data-room="random">#random</button>
+                </div>
+                <input
+                  type="text"
+                  id="roomInput"
+                  class="text-input text-input-mono"
+                  placeholder="general"
+                  maxlength="24"
+                  value="general"
+                />
+              </div>
+
+              <div class="field">
+                <span class="field-label">Avatar color</span>
+                <div class="swatch-row" id="swatchRow" role="radiogroup" aria-label="Avatar color">
+                  <button type="button" class="swatch is-selected" data-color="#10b981" style="--c:#10b981" aria-label="Emerald" aria-checked="true" role="radio"></button>
+                  <button type="button" class="swatch" data-color="#06b6d4" style="--c:#06b6d4" aria-label="Cyan" aria-checked="false" role="radio"></button>
+                  <button type="button" class="swatch" data-color="#3b82f6" style="--c:#3b82f6" aria-label="Blue" aria-checked="false" role="radio"></button>
+                  <button type="button" class="swatch" data-color="#f59e0b" style="--c:#f59e0b" aria-label="Amber" aria-checked="false" role="radio"></button>
+                  <button type="button" class="swatch" data-color="#ec4899" style="--c:#ec4899" aria-label="Pink" aria-checked="false" role="radio"></button>
+                  <button type="button" class="swatch" data-color="#f97316" style="--c:#f97316" aria-label="Orange" aria-checked="false" role="radio"></button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-primary" id="joinSubmitBtn">
+                <span>Connect to Server</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+              <p class="join-footnote" id="joinServerHint">
+                Tip: Open a second tab or share the room link to watch live WebSocket broadcasts.
+              </p>
+            </form>
+          </div>
+        </section>
+
+        <!-- Chat Workspace -->
+        <div class="workspace" id="chatWorkspace" aria-hidden="true">
+          <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+          <!-- Left Sidebar -->
+          <aside class="sidebar" id="leftSidebar" aria-label="Rooms and online users">
+            <div class="sidebar-section">
+              <div class="sidebar-heading">
+                <span>Rooms</span>
+                <button type="button" class="mini-btn" id="newRoomToggle" title="Create or join custom room">+</button>
+              </div>
+              <form id="customRoomForm" class="custom-room-form is-hidden" autocomplete="off">
+                <input
+                  type="text"
+                  id="customRoomInput"
+                  class="text-input text-input-sm text-input-mono"
+                  placeholder="room-name"
+                  maxlength="24"
+                />
+                <button type="submit" class="btn-sm">Join</button>
+              </form>
+              <ul class="room-list" id="roomList"></ul>
+            </div>
+
+            <div class="sidebar-section sidebar-grow">
+              <div class="sidebar-heading">
+                <span>Online</span>
+                <span class="count-badge" id="onlineCount">0</span>
+              </div>
+              <ul class="user-list" id="userList"></ul>
+            </div>
+
+            <div class="sidebar-footer">
+              <div class="conn-card">
+                <div class="conn-card-row">
+                  <span class="conn-card-title">
+                    <span class="status-dot" id="sidebarStatusDot"></span>
+                    <span id="sidebarStatusText">Disconnected</span>
+                  </span>
+                  <span class="mono-dim" id="rttValue">— ms</span>
+                </div>
+                <div class="conn-card-meta">
+                  <span class="mono-dim" id="myNickLabel">@—</span>
+                  <span class="mono-dim" id="wsSchemeLabel">wss://</span>
+                </div>
+              </div>
+              <div class="sidebar-actions">
+                <button type="button" class="btn-ghost-sm" id="copyInviteBtn" title="Copy direct room link">
+                  Copy link
+                </button>
+                <button type="button" class="btn-ghost-sm" id="openTabBtn" title="Open another tab in this room">
+                  2nd tab ↗
+                </button>
+                <button type="button" class="btn-danger-sm" id="disconnectBtn" title="Leave chat">
+                  Leave
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Center Message Pane -->
+          <section class="chat-pane" aria-label="Chat messages">
+            <div class="pane-header">
+              <div class="pane-header-left">
+                <button type="button" class="icon-btn mobile-only" id="sidebarToggleBtn" aria-label="Toggle rooms sidebar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                  </svg>
+                </button>
+                <div class="room-meta">
+                  <div class="room-title-row">
+                    <h2 id="activeRoomTitle">#general</h2>
+                    <span class="room-member-pill" id="headerMemberPill">0 online</span>
+                  </div>
+                  <p class="room-topic" id="activeRoomTopic">Main lobby — say hello and test live WebSocket broadcasting.</p>
+                </div>
+              </div>
+
+              <div class="pane-header-right">
+                <button type="button" class="tool-btn" id="searchToggleBtn" title="Search messages">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <span class="hide-xs">Search</span>
+                </button>
+                <button type="button" class="tool-btn" id="cliModeBtn" title="Toggle classic CLI terminal rendering" aria-pressed="false">
+                  <span class="mono-tag">&gt;_</span>
+                  <span class="hide-xs">CLI</span>
+                </button>
+                <button type="button" class="tool-btn is-active" id="inspectorToggleBtn" title="Toggle protocol trace inspector" aria-pressed="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                  </svg>
+                  <span class="hide-xs">Trace</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Reconnecting Banner -->
+            <div class="reconnect-banner is-hidden" id="reconnectBanner" role="status">
+              <span class="spinner"></span>
+              <span id="reconnectText">Connection lost — reconnecting...</span>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="search-bar is-hidden" id="searchBar">
+              <input type="search" id="searchInput" class="search-input" placeholder="Filter messages in this room..." />
+              <span class="mono-dim" id="searchCount">0 matches</span>
+              <button type="button" class="mini-btn" id="searchCloseBtn" aria-label="Close search">×</button>
+            </div>
+
+            <!-- Message Stream -->
+            <div class="messages-scroll" id="messagesScroll">
+              <div class="messages-list" id="messagesList" role="log" aria-live="polite"></div>
+            </div>
+
+            <!-- Typing Bar -->
+            <div class="typing-bar" id="typingBar" aria-live="polite"></div>
+
+            <!-- Reply Preview -->
+            <div class="reply-preview is-hidden" id="replyPreview">
+              <div class="reply-preview-text">
+                <span class="reply-preview-label">Replying to <strong id="replyPreviewNick"></strong>:</span>
+                <span class="reply-preview-snippet" id="replyPreviewSnippet"></span>
+              </div>
+              <button type="button" class="mini-btn" id="replyCancelBtn" aria-label="Cancel reply">×</button>
+            </div>
+
+            <!-- Slash Command Popover -->
+            <div class="slash-popover is-hidden" id="slashPopover" role="listbox" aria-label="Slash commands"></div>
+
+            <!-- Emoji Picker Popover -->
+            <div class="emoji-popover is-hidden" id="emojiPopover" aria-label="Quick emojis"></div>
+
+            <!-- Composer -->
+            <form class="composer" id="composerForm" autocomplete="off">
+              <button type="button" class="composer-icon" id="emojiToggleBtn" title="Insert emoji" aria-label="Insert emoji">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                  <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                  <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                </svg>
+              </button>
+              <textarea
+                id="messageInput"
+                class="composer-input"
+                rows="1"
+                maxlength="2000"
+                placeholder="Message #general — try /help or Shift+Enter for newline"
+                aria-label="Chat message"
+              ></textarea>
+              <span class="char-counter is-hidden" id="charCounter">0/2000</span>
+              <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </form>
+          </section>
+
+          <!-- Right Inspector Drawer -->
+          <aside class="inspector" id="inspectorDrawer" aria-label="Protocol trace inspector">
+            <div class="inspector-header">
+              <div>
+                <h3>Protocol Trace</h3>
+                <p>Live <code>NICK</code> handshake &amp; frames</p>
+              </div>
+              <div class="inspector-actions">
+                <button type="button" class="mini-pill is-active" id="traceFormatBtn" title="Toggle Wire vs JSON">Wire</button>
+                <button type="button" class="mini-btn" id="traceClearBtn" title="Clear log">Clear</button>
+                <button type="button" class="mini-btn inspector-close" id="inspectorCloseBtn" aria-label="Close inspector">×</button>
+              </div>
+            </div>
+            <div class="trace-list" id="traceList"></div>
+            <div class="inspector-footer">
+              <p>
+                <strong>Note:</strong> Running on Vercel Fluid Compute (300s max WS duration with auto-reconnect). For multi-region scaling, plug in Redis pub/sub via <code>REDIS_URL</code>.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      <!-- SHOWCASE VIEW -->
+      <main id="view-showcase" class="view view-scroll" role="tabpanel">
+        <div class="showcase-container">
+          <section class="hero">
+            <div class="hero-eyebrow">Oasis Infobyte · Python Networking Project</div>
+            <h1>From raw TCP <code>socket</code> CLI to live WebSocket web chat.</h1>
+            <p class="hero-lead">
+              The original <code>server.py</code> and <code>client.py</code> scripts demonstrate multithreaded client-server messaging over TCP on <code>127.0.0.1:12345</code>. This deployment preserves those exact CLI scripts while adding a real-time FastAPI WebSocket web workspace.
+            </p>
+            <div class="hero-cta">
+              <button type="button" class="btn-primary btn-inline" id="launchChatBtn">Open Live Chat</button>
+              <a
+                href="https://github.com/soumiksinghamahapatra/Real-Time-Chat-Application-using-python"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-outline"
+              >
+                Browse GitHub Repo ↗
+              </a>
+            </div>
+            <div class="stack-pills">
+              <span>Python 3.12+</span>
+              <span>socket</span>
+              <span>threading</span>
+              <span>FastAPI</span>
+              <span>WebSockets</span>
+              <span>Uvicorn</span>
+              <span>Vercel Fluid Compute</span>
+            </div>
+          </section>
+
+          <!-- Architecture Comparison -->
+          <section class="section-block">
+            <h2>Two ways to run the same protocol</h2>
+            <div class="arch-card">
+              <svg viewBox="0 0 820 260" class="arch-svg" role="img" aria-label="Architecture diagram comparing CLI TCP sockets and WebSocket web app">
+                <defs>
+                  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="currentColor"></path>
+                  </marker>
+                </defs>
+                <!-- Row 1: Original CLI -->
+                <text x="20" y="30" class="svg-label-dim">ORIGINAL CLI (LOCAL TCP)</text>
+                <rect x="20" y="46" width="175" height="62" rx="10" class="svg-box"></rect>
+                <text x="107" y="73" text-anchor="middle" class="svg-title">client.py (Terminal)</text>
+                <text x="107" y="92" text-anchor="middle" class="svg-sub">receive() + write() threads</text>
+
+                <line x1="196" y1="77" x2="314" y2="77" class="svg-line" marker-end="url(#arrow)"></line>
+                <text x="255" y="68" text-anchor="middle" class="svg-proto">TCP :12345 · NICK</text>
+
+                <rect x="322" y="46" width="195" height="62" rx="10" class="svg-box svg-box-accent"></rect>
+                <text x="419" y="73" text-anchor="middle" class="svg-title">server.py</text>
+                <text x="419" y="92" text-anchor="middle" class="svg-sub">socket + threading.Thread</text>
+
+                <line x1="518" y1="77" x2="626" y2="77" class="svg-line" marker-end="url(#arrow)"></line>
+                <text x="572" y="68" text-anchor="middle" class="svg-proto">UTF-8 broadcast</text>
+
+                <rect x="634" y="46" width="166" height="62" rx="10" class="svg-box"></rect>
+                <text x="717" y="73" text-anchor="middle" class="svg-title">N CLI Clients</text>
+                <text x="717" y="92" text-anchor="middle" class="svg-sub">pranav · bob · tom</text>
+
+                <!-- Divider -->
+                <line x1="20" y1="136" x2="800" y2="136" class="svg-divider"></line>
+
+                <!-- Row 2: Live Web -->
+                <text x="20" y="164" class="svg-label-accent">LIVE WEB APP (VERCEL DEPLOYMENT)</text>
+                <rect x="20" y="180" width="175" height="62" rx="10" class="svg-box"></rect>
+                <text x="107" y="207" text-anchor="middle" class="svg-title">Browser UI (web/)</text>
+                <text x="107" y="226" text-anchor="middle" class="svg-sub">Rooms · Reactions · Trace</text>
+
+                <line x1="196" y1="211" x2="314" y2="211" class="svg-line svg-line-accent" marker-end="url(#arrow)"></line>
+                <text x="255" y="202" text-anchor="middle" class="svg-proto">wss:// /api/ws</text>
+
+                <rect x="322" y="180" width="195" height="62" rx="10" class="svg-box svg-box-accent"></rect>
+                <text x="419" y="207" text-anchor="middle" class="svg-title">app/main.py (FastAPI)</text>
+                <text x="419" y="226" text-anchor="middle" class="svg-sub">asyncio ChatHub + Fluid</text>
+
+                <line x1="518" y1="211" x2="626" y2="211" class="svg-line svg-line-accent" marker-end="url(#arrow)"></line>
+                <text x="572" y="202" text-anchor="middle" class="svg-proto">JSON fan-out</text>
+
+                <rect x="634" y="180" width="166" height="62" rx="10" class="svg-box"></rect>
+                <text x="717" y="207" text-anchor="middle" class="svg-title">Web Tabs &amp; Peers</text>
+                <text x="717" y="226" text-anchor="middle" class="svg-sub">Auto-reconnect + rooms</text>
+              </svg>
+            </div>
+          </section>
+
+          <!-- Original CLI Screenshot -->
+          <section class="section-block">
+            <div class="section-split">
+              <div class="split-copy">
+                <h2>Original Python CLI Output</h2>
+                <p>
+                  Four Windows terminal windows running the original unmodified <code>server.py</code> alongside three concurrent clients (<code>pranav</code>, <code>bob</code>, and <code>tom</code>) exchanging messages in real time over <code>127.0.0.1:12345</code>.
+                </p>
+                <div class="quick-run">
+                  <div class="quick-run-title">Run locally</div>
+                  <pre><code># 1. Start the TCP socket server
+python server.py
+
+# 2. Connect multiple CLI clients
+python client.py
+
+# 3. Or launch the web app locally
+uvicorn app.main:app --reload</code></pre>
+                </div>
+              </div>
+              <figure class="screenshot-frame">
+                <img
+                  src="/assets/cli-demo.png"
+                  alt="Four terminal windows showing Python server.py and three connected clients (pranav, bob, tom) chatting in real time."
+                  loading="lazy"
+                />
+                <figcaption>Actual captured run from <code>outputs/img7.png</code></figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <!-- Live Repo Source Viewer -->
+          <section class="section-block">
+            <div class="code-viewer-header">
+              <h2>Original Source Code</h2>
+              <div class="code-tabs">
+                <button type="button" class="code-tab is-active" data-file="server.py">server.py</button>
+                <button type="button" class="code-tab" data-file="client.py">client.py</button>
+                <button type="button" class="btn-ghost-sm" id="copyCodeBtn">Copy</button>
+              </div>
+            </div>
+            <pre class="code-panel"><code id="sourceCodeView">Loading source file...</code></pre>
+          </section>
+
+          <!-- Feature Comparison -->
+          <section class="section-block">
+            <h2>Feature comparison</h2>
+            <div class="feature-grid">
+              <div class="feature-card">
+                <h3>TCP Socket CLI</h3>
+                <ul>
+                  <li>Stdlib-only: <code>socket</code> + <code>threading</code></li>
+                  <li>Raw UTF-8 <code>NICK</code> handshake on port <code>12345</code></li>
+                  <li>Broadcasts join, chat, and disconnect messages</li>
+                  <li>Runs locally across multiple terminal windows</li>
+                </ul>
+              </div>
+              <div class="feature-card feature-card-accent">
+                <h3>WebSocket Web Workspace</h3>
+                <ul>
+                  <li>FastAPI ASGI WebSockets at <code>/api/ws</code></li>
+                  <li>Custom rooms, deep-link invites, &amp; live presence</li>
+                  <li>Typing indicators, replies, reactions &amp; slash commands</li>
+                  <li>Live Protocol Trace inspector &amp; classic CLI terminal mode</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <footer class="showcase-footer">
+            <p>
+              Built by <strong>Soumik Singha Mahapatra</strong> · Originally explored as part of the <strong>Oasis Infobyte</strong> Python internship.
+            </p>
+            <p class="footer-note">
+              Deployment note: Vercel Fluid Compute pins WebSocket connections to an instance for up to 300s per connection with automatic exponential-backoff reconnect. For multi-region/multi-instance horizontal scale, connect a shared Redis pub/sub layer via <code>REDIS_URL</code>.
+            </p>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
